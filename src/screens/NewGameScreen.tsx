@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PageHeader from '@/components/ui/PageHeader'
 import Table from '@/components/game/Table'
+import { IconPlus } from '@/components/ui/icons'
 import { createClient } from '@/lib/supabase/client'
 import type { Player, GameVariant } from '@/lib/supabase/types'
 
 const VARIANTS: { value: GameVariant; label: string }[] = [
   { value: 'amsterdams',        label: 'Amsterdams' },
   { value: 'rotterdams',        label: 'Rotterdams' },
-  { value: 'kraken_amsterdams', label: 'Kraken A' },
-  { value: 'kraken_rotterdams', label: 'Kraken R' },
+  { value: 'kraken_amsterdams', label: 'Kraken, Amsterdams' },
+  { value: 'kraken_rotterdams', label: 'Kraken, Rotterdams' },
 ]
 
 export default function NewGameScreen() {
@@ -106,39 +107,37 @@ export default function NewGameScreen() {
   }
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="min-h-screen pb-32">
       <PageHeader title="Nieuw potje" backHref="/dashboard" />
 
-      <main className="px-4 py-4 max-w-lg mx-auto space-y-5">
+      <main className="px-4 py-6 max-w-lg mx-auto space-y-8">
         {error && (
-          <div className="bg-red-900/50 border border-red-700 text-red-300 rounded-lg p-3 text-sm">{error}</div>
+          <div className="panel px-4 py-3 text-sm text-alert">{error}</div>
         )}
 
-        {/* ── Datum & Variant ── */}
-        <div className="space-y-3">
+        {/* Datum, variant, sessie, naam */}
+        <section className="space-y-6">
           <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Datum</label>
+            <label htmlFor="datum" className="label">Datum</label>
             <input
+              id="datum"
               type="date"
               value={date}
               onChange={e => setDate(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-xl text-white focus:outline-none focus:border-green-500 text-base"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Variant</label>
-            <div className="grid grid-cols-4 gap-2">
+            <span className="label">Variant</span>
+            <div className="grid grid-cols-2 gap-2">
               {VARIANTS.map(v => (
                 <button
                   key={v.value}
                   type="button"
+                  aria-pressed={variant === v.value}
                   onClick={() => setVariant(v.value)}
-                  className={`py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                    variant === v.value
-                      ? 'bg-green-700 border-green-500 text-white'
-                      : 'bg-gray-900 border-gray-700 text-gray-400 hover:border-gray-500'
-                  }`}
+                  className="seg"
                 >
                   {v.label}
                 </button>
@@ -146,17 +145,15 @@ export default function NewGameScreen() {
             </div>
           </div>
 
-          {/* Sessie — alleen tonen als er sessies zijn */}
           {sessions.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Sessie</label>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <span className="label">Sessie</span>
+              <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1">
                 <button
                   type="button"
+                  aria-pressed={!sessionId}
                   onClick={() => setSessionId('')}
-                  className={`shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                    !sessionId ? 'bg-green-700 border-green-500 text-white' : 'bg-gray-900 border-gray-700 text-gray-400'
-                  }`}
+                  className="seg shrink-0"
                 >
                   Geen
                 </button>
@@ -164,10 +161,9 @@ export default function NewGameScreen() {
                   <button
                     key={s.id}
                     type="button"
+                    aria-pressed={sessionId === s.id}
                     onClick={() => setSessionId(s.id)}
-                    className={`shrink-0 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                      sessionId === s.id ? 'bg-green-700 border-green-500 text-white' : 'bg-gray-900 border-gray-700 text-gray-400'
-                    }`}
+                    className="seg shrink-0"
                   >
                     {s.name}
                   </button>
@@ -176,49 +172,48 @@ export default function NewGameScreen() {
             </div>
           )}
 
-          {/* Naam — subtiel, onderaan de metadata */}
           <div>
-            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Naam <span className="text-gray-600 normal-case font-normal">(optioneel)</span></label>
+            <label htmlFor="naam" className="label">Naam, optioneel</label>
             <input
+              id="naam"
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-green-500 text-base"
-              placeholder="bijv. Dag 3 ochtend"
+              className="field"
+              placeholder="Dag 3, ochtend"
             />
           </div>
-        </div>
+        </section>
 
-        {/* ── Spelers ── */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Spelers opstellen</label>
+        {/* Spelers aan tafel */}
+        <section>
+          <div className="flex items-center justify-between mb-2">
+            <span className="label mb-0">Spelers aan tafel</span>
             <button
               type="button"
               onClick={() => setShowAddPlayer(v => !v)}
-              className="text-xs text-gray-400 hover:text-white px-2 py-1 rounded"
+              className="-mr-2 h-9 px-2 flex items-center gap-1 text-sm text-gray-400 hover:text-gray-50 transition-colors"
             >
-              {showAddPlayer ? 'Annuleren' : '+ Nieuwe speler'}
+              {showAddPlayer ? 'Annuleren' : <><IconPlus size={16} /> Nieuwe speler</>}
             </button>
           </div>
 
-          {/* Inline add-player veld — geen nested form */}
           {showAddPlayer && (
-            <div className="flex gap-2 mb-3">
+            <div className="flex gap-2 mb-4">
               <input
                 type="text"
                 value={newPlayerName}
                 onChange={e => setNewPlayerName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleAddPlayer()}
-                placeholder="Naam speler…"
+                placeholder="Naam"
                 autoFocus
-                className="flex-1 px-4 py-3 bg-gray-900 border border-gray-700 rounded-xl text-white placeholder-gray-600 text-base focus:outline-none focus:border-green-500"
+                className="field flex-1"
               />
               <button
                 type="button"
                 onClick={handleAddPlayer}
                 disabled={addingPlayer || !newPlayerName.trim()}
-                className="px-4 py-3 bg-green-700 hover:bg-green-600 disabled:opacity-40 text-white text-sm font-semibold rounded-xl transition-colors"
+                className="btn-secondary"
               >
                 {addingPlayer ? '…' : 'Toevoegen'}
               </button>
@@ -226,18 +221,18 @@ export default function NewGameScreen() {
           )}
 
           <Table players={players} assignments={assignments} onAssign={handleAssign} />
-        </div>
+        </section>
+
       </main>
 
-      {/* ── Sticky start-knop ── */}
-      <div className="fixed bottom-0 left-0 right-0 px-4 pb-6 pt-3 bg-gradient-to-t from-gray-950 via-gray-950/90 to-transparent">
+      <div className="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-gray-950/95 backdrop-blur border-t border-gray-800">
         <button
           type="button"
           onClick={handleSubmit}
           disabled={loading || !allAssigned}
-          className="w-full py-4 bg-green-600 hover:bg-green-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-2xl transition-colors text-lg shadow-lg max-w-lg mx-auto block"
+          className="btn-primary w-full max-w-lg mx-auto flex"
         >
-          {loading ? 'Aanmaken…' : allAssigned ? 'Potje starten 🃏' : `${assignedCount}/4 spelers toegewezen`}
+          {loading ? 'Aanmaken…' : allAssigned ? 'Potje starten' : `Nog ${4 - assignedCount} ${4 - assignedCount === 1 ? 'speler' : 'spelers'} plaatsen`}
         </button>
       </div>
     </div>

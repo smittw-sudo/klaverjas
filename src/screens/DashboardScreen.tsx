@@ -6,7 +6,12 @@ import { getActiveGame, getRecentGames } from '@/lib/db/games'
 import { getIndividualStats } from '@/lib/db/stats'
 import BottomNav from '@/components/ui/BottomNav'
 import DeleteGameButton from '@/components/game/DeleteGameButton'
-import type { Session, Game } from '@/lib/supabase/types'
+import { SuitPip, SuitCard } from '@/components/ui/SuitCard'
+import { IconPlus, IconCalendar, IconHistory, IconChevronRight } from '@/components/ui/icons'
+import { VARIANT_LABELS, formatDate, gameTitle, statusLabel } from '@/lib/utils/trumpDisplay'
+import type { Session, Game, TrumpSuit } from '@/lib/supabase/types'
+
+const FAN: TrumpSuit[] = ['harten', 'schoppen', 'ruiten', 'klaveren']
 
 export default function DashboardScreen() {
   const navigate = useNavigate()
@@ -41,117 +46,97 @@ export default function DashboardScreen() {
     navigate('/auth/login')
   }
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-400">Laden…</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Laden…</div>
+
+  const canContinue = Boolean(activeSession && activeGame)
 
   return (
     <div className="min-h-screen pb-24">
-      {/* Header */}
-      <header className="flex items-center justify-between px-4 pt-5 pb-4">
-        <div className="flex items-center gap-2.5">
-          <span className="text-2xl">🃏</span>
-          <h1 className="text-xl font-bold tracking-tight">Klaverjas</h1>
+      <header className="flex items-center justify-between h-16 px-4 max-w-lg mx-auto">
+        <div className="flex items-center gap-2">
+          <SuitPip suit="klaveren" />
+          <h1 className="text-xl font-medium">Klaverjas</h1>
         </div>
-        <button onClick={handleSignOut} className="text-xs text-gray-500 hover:text-gray-300 px-3 py-2 rounded-lg transition-colors">
+        <button
+          onClick={handleSignOut}
+          className="h-11 -mr-3 px-3 text-sm text-gray-500 hover:text-gray-200 transition-colors"
+        >
           Uitloggen
         </button>
       </header>
 
-      <main className="px-4 space-y-5 max-w-lg mx-auto">
-
-        {/* ── Actieve sessie ── */}
+      <main className="px-4 max-w-lg mx-auto space-y-6">
         {activeSession && (
-          <section className="relative rounded-2xl overflow-hidden border border-green-800/60 bg-gradient-to-br from-green-950/80 to-gray-900">
-            {/* Accent stripe */}
-            <div className="absolute left-0 top-0 bottom-0 w-1 bg-green-500 rounded-l-2xl" />
-            <div className="px-5 pt-4 pb-3 pl-6">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[11px] font-semibold text-green-400 uppercase tracking-widest mb-0.5">Actieve sessie</p>
-                  <h2 className="text-lg font-bold text-white leading-tight">{activeSession.name}</h2>
-                </div>
-                <Link to={`/sessions/${activeSession.id}`} className="text-xs text-green-400 hover:text-green-300 px-2 py-1 mt-0.5 shrink-0">
-                  Details →
-                </Link>
+          <section className="panel p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13px] text-gray-400">Actieve sessie</p>
+                <h2 className="mt-1 text-lg font-medium leading-tight truncate">{activeSession.name}</h2>
               </div>
-
-              {sessionStats.length > 0 && (
-                <div className="mt-3 space-y-1.5">
-                  {sessionStats.slice(0, 4).map((s, i) => (
-                    <div key={s.playerId} className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-gray-500 text-xs w-4 text-center">
-                          {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`}
-                        </span>
-                        <span className="text-sm text-white font-medium">{s.displayName}</span>
-                      </div>
-                      <span className="font-mono font-semibold text-sm text-green-300">{s.totalPoints}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {activeGame && (
-                <Link
-                  to={`/games/${activeGame.id}`}
-                  className="mt-4 mb-1 flex items-center justify-center gap-2 w-full py-3 bg-green-600 hover:bg-green-500 active:bg-green-700 text-white text-sm font-bold rounded-xl transition-colors"
-                >
-                  Doorgaan met potje →
-                </Link>
-              )}
+              <Link
+                to={`/sessions/${activeSession.id}`}
+                className="-mr-2 flex items-center gap-1 h-8 px-2 text-sm text-gray-400 hover:text-gray-50 transition-colors shrink-0"
+              >
+                Details <IconChevronRight size={16} />
+              </Link>
             </div>
+
+            {sessionStats.length > 0 && (
+              <ol className="mt-4 space-y-2">
+                {sessionStats.slice(0, 4).map((s, i) => (
+                  <li key={s.playerId} className="flex items-center gap-3 text-sm">
+                    <span className="w-4 text-right tabular-nums text-gray-500">{i + 1}</span>
+                    <span className="flex-1 truncate text-gray-100">{s.displayName}</span>
+                    <span className={`tabular-nums font-medium ${i === 0 ? 'text-green-400' : 'text-gray-200'}`}>
+                      {s.totalPoints}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {activeGame && (
+              <Link to={`/games/${activeGame.id}`} className="btn-primary w-full mt-4">
+                Doorgaan met potje
+              </Link>
+            )}
           </section>
         )}
 
-        {/* ── Acties ── */}
-        <section className="grid grid-cols-2 gap-3">
-          <Link
-            to="/games/new"
-            className="flex flex-col items-center justify-center gap-2 py-6 rounded-2xl bg-green-800/40 hover:bg-green-800/60 active:bg-green-800/70 border border-green-700/60 transition-colors"
-          >
-            <span className="text-3xl">🃏</span>
-            <span className="font-semibold text-sm text-green-200">Nieuw potje</span>
+        <section className="space-y-3">
+          <Link to="/games/new" className={`${canContinue ? 'btn-secondary' : 'btn-primary'} w-full`}>
+            <IconPlus /> Nieuw potje
           </Link>
-          <Link
-            to="/sessions/new"
-            className="flex flex-col items-center justify-center gap-2 py-6 rounded-2xl bg-blue-900/30 hover:bg-blue-900/50 active:bg-blue-900/60 border border-blue-800/50 transition-colors"
-          >
-            <span className="text-3xl">📅</span>
-            <span className="font-semibold text-sm text-blue-200">Nieuwe sessie</span>
-          </Link>
-          <Link
-            to="/history"
-            className="col-span-2 flex items-center justify-center gap-3 py-4 rounded-2xl bg-gray-800/60 hover:bg-gray-800/80 active:bg-gray-700/60 border border-gray-700/60 transition-colors"
-          >
-            <span className="text-xl">📜</span>
-            <span className="font-semibold text-sm text-gray-200">Geschiedenis</span>
-          </Link>
+          <div className="grid grid-cols-2 gap-3 text-[15px]">
+            <Link to="/sessions/new" className="btn-secondary !text-[15px]">
+              <IconCalendar /> Nieuwe sessie
+            </Link>
+            <Link to="/history" className="btn-secondary !text-[15px]">
+              <IconHistory /> Geschiedenis
+            </Link>
+          </div>
         </section>
 
-        {/* ── Recente potjes ── */}
         {recentGames.length > 0 && (
           <section>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2.5">Recente potjes</h3>
-            <div className="space-y-2">
+            <h3 className="label">Recente potjes</h3>
+            <div className="panel overflow-hidden divide-y divide-gray-800">
               {recentGames.map(game => (
-                <div key={game.id} className="flex items-center gap-1 bg-gray-900/80 rounded-xl border border-gray-800">
+                <div key={game.id} className="flex items-center">
                   <Link
                     to={`/games/${game.id}`}
-                    className="flex flex-1 items-center justify-between px-4 py-3 hover:bg-gray-800/60 rounded-l-xl transition-colors"
+                    className="flex flex-1 min-w-0 items-center gap-3 pl-4 pr-1 py-3 hover:bg-gray-800/50 transition-colors"
                   >
-                    <div>
-                      <p className="font-medium text-sm">{game.name || `Potje ${game.played_at}`}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{game.played_at} · {game.variant}</p>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-medium truncate">{gameTitle(game)}</p>
+                      <p className="mt-0.5 text-[13px] text-gray-500 truncate">
+                        {formatDate(game.played_at)} · {VARIANT_LABELS[game.variant] ?? game.variant}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        game.status === 'active'    ? 'bg-green-900 text-green-300' :
-                        game.status === 'completed' ? 'bg-gray-800 text-gray-400'  :
-                                                      'bg-red-900 text-red-400'
-                      }`}>
-                        {game.status === 'active' ? 'Actief' : game.status === 'completed' ? 'Klaar' : 'Gestopt'}
-                      </span>
-                      <span className="text-gray-600 text-sm">→</span>
-                    </div>
+                    <span className={`text-[13px] ${game.status === 'active' ? 'text-green-400' : 'text-gray-500'}`}>
+                      {statusLabel(game.status)}
+                    </span>
+                    <span className="text-gray-600"><IconChevronRight size={16} /></span>
                   </Link>
                   <DeleteGameButton
                     gameId={game.id}
@@ -164,10 +149,20 @@ export default function DashboardScreen() {
         )}
 
         {recentGames.length === 0 && !activeSession && (
-          <div className="text-center py-16 text-gray-500">
-            <p className="text-5xl mb-4">🃏</p>
-            <p className="font-medium">Nog geen potjes gespeeld.</p>
-            <p className="text-sm mt-1 text-gray-600">Start een nieuw potje om te beginnen!</p>
+          <div className="flex flex-col items-center text-center pt-10 pb-8">
+            <div className="relative w-48 h-32 mb-8" aria-hidden="true">
+              {FAN.map((suit, i) => (
+                <div
+                  key={suit}
+                  className="absolute left-1/2 bottom-0 w-[68px] origin-bottom"
+                  style={{ transform: `translateX(-50%) rotate(${(i - 1.5) * 13}deg)` }}
+                >
+                  <SuitCard suit={suit} />
+                </div>
+              ))}
+            </div>
+            <p className="font-medium text-gray-100">Nog geen potjes gespeeld</p>
+            <p className="mt-1 text-sm text-gray-500">Start een potje, dan staat de stand hier</p>
           </div>
         )}
       </main>

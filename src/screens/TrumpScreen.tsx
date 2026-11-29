@@ -3,8 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom'
 import TrumpSelector from '@/components/game/TrumpSelector'
 import PageHeader from '@/components/ui/PageHeader'
 import { createClient } from '@/lib/supabase/client'
-import { getDealerSeat, getTrumpMakerSeat, TRUMP_DISPLAY } from '@/lib/utils/trumpDisplay'
+import { getDealerForMaker, getTrumpMakerSeat, SEAT_LABELS } from '@/lib/utils/trumpDisplay'
 import type { TrumpSuit, KraakType, GameVariant } from '@/lib/supabase/types'
+
+// Zelfde opstelling als de tafel bij een nieuw potje: noord boven, zuid onder
+const MAKER_SEATS: Array<{ seat: 1 | 2 | 3 | 4; area: string }> = [
+  { seat: 1, area: 'col-start-2 row-start-1' },
+  { seat: 2, area: 'col-start-3 row-start-2' },
+  { seat: 3, area: 'col-start-2 row-start-3' },
+  { seat: 4, area: 'col-start-1 row-start-2' },
+]
 
 export default function TrumpScreen() {
   const { gameId, n } = useParams<{ gameId: string; n: string }>()
@@ -15,9 +23,10 @@ export default function TrumpScreen() {
   const [gameVariant, setGameVariant] = useState<GameVariant>('amsterdams')
   const [selectedSuit, setSelectedSuit] = useState<TrumpSuit | null>(null)
   const [kraakType, setKraakType] = useState<KraakType>('geen')
+  // Wie maakt: bij handje 1 kies je zelf, daarna schuift het door vanaf het vorige handje
+  const [trumpMakerSeat, setTrumpMakerSeat] = useState<1 | 2 | 3 | 4 | null>(null)
 
-  const dealerSeat = getDealerSeat(handNumber)
-  const trumpMakerSeat = getTrumpMakerSeat(dealerSeat)
+  const dealerSeat = trumpMakerSeat ? getDealerForMaker(trumpMakerSeat) : null
 
   useEffect(() => {
     const supabase = createClient()
@@ -36,14 +45,27 @@ export default function TrumpScreen() {
       .then(({ data }) => {
         if (data) setGameVariant(data.variant as GameVariant)
       })
-  }, [gameId])
+    supabase
+      .from('hands')
+      .select('hand_number, trump_maker_seat')
+      .eq('game_id', gameId!)
+      .order('hand_number', { ascending: false })
+      .then(({ data }) => {
+        const hands = (data ?? []) as Array<{ hand_number: number; trump_maker_seat: number }>
+        const same = hands.find(h => h.hand_number === handNumber)
+        const prev = hands.find(h => h.hand_number < handNumber)
+        const seat = same
+          ? same.trump_maker_seat
+          : prev ? getTrumpMakerSeat(prev.trump_maker_seat as 1 | 2 | 3 | 4) : null
+        setTrumpMakerSeat(prev => prev ?? (seat as 1 | 2 | 3 | 4 | null))
+      })
+  }, [gameId, handNumber])
 
-  const dealerPlayer = gamePlayers.find(gp => gp.seat_position === dealerSeat)
-  const trumpMakerPlayer = gamePlayers.find(gp => gp.seat_position === trumpMakerSeat)
+  const nameOf = (seat: number) => gamePlayers.find(gp => gp.seat_position === seat)?.player?.display_name ?? SEAT_LABELS[seat]
   const isKraakVariant = gameVariant.startsWith('kraken')
 
   function handleContinue() {
-    if (!selectedSuit) return
+    if (!selectedSuit || !trumpMakerSeat || !dealerSeat) return
     const params = new URLSearchParams({
       suit: selectedSuit,
       kraak: kraakType,
@@ -54,18 +76,38 @@ export default function TrumpScreen() {
   }
 
   return (
-    <div className="min-h-screen">
-      <PageHeader title={`Handje ${handNumber} — Troef kiezen`} backHref={`/games/${gameId}`} />
+    <div className="min-h-screen pb-32">
+      <PageHeader title={`Handje ${handNumber} · troef`} backHref={`/games/${gameId}`} />
 
-      <main className="px-4 py-4 max-w-lg mx-auto space-y-6">
-        <div className="bg-gray-900 rounded-xl p-4 border border-gray-800 text-sm space-y-1">
-          <p className="text-gray-400">
-            Deler: <span className="text-white font-semibold">{dealerPlayer?.player?.display_name ?? `Seat ${dealerSeat}`}</span>
-          </p>
-          <p className="text-gray-400">
-            Troef maken: <span className="text-green-400 font-semibold">{trumpMakerPlayer?.player?.display_name ?? `Seat ${trumpMakerSeat}`}</span>
-          </p>
-        </div>
+      <main className="px-4 py-6 max-w-lg mx-auto space-y-8">
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[15px] font-medium">Wie maakt?</h2>
+            <span className="text-[13px] text-gray-500 truncate ml-3">
+              {dealerSeat ? <>Deler: {nameOf(dealerSeat)}</> : 'Tik op de speler die troef maakt'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 grid-rows-3 gap-2">
+            {MAKER_SEATS.map(({ seat, area }) => {
+              const active = trumpMakerSeat === seat
+              return (
+                <button
+                  key={seat}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTrumpMakerSeat(seat)}
+                  className={`${area} min-h-[52px] px-2 rounded-[12px] border text-[15px] leading-tight break-words transition-colors ${
+                    active
+                      ? 'bg-gray-800 border-green-600 text-green-400 font-medium'
+                      : 'bg-gray-900 border-gray-800 text-gray-200'
+                  }`}
+                >
+                  {nameOf(seat)}
+                </button>
+              )
+            })}
+          </div>
+        </section>
 
         <TrumpSelector
           selectedSuit={selectedSuit}
@@ -74,28 +116,17 @@ export default function TrumpScreen() {
           onKraakChange={setKraakType}
           showKraak={isKraakVariant}
         />
+      </main>
 
-        {selectedSuit && (
-          <div className={`rounded-xl p-3 text-center border ${TRUMP_DISPLAY[selectedSuit].bgClass} ${TRUMP_DISPLAY[selectedSuit].borderClass}`}>
-            <span className={`text-2xl ${TRUMP_DISPLAY[selectedSuit].textClass}`}>
-              {TRUMP_DISPLAY[selectedSuit].symbol} {TRUMP_DISPLAY[selectedSuit].name} is troef
-            </span>
-            {kraakType !== 'geen' && (
-              <p className="text-yellow-400 text-sm mt-1">
-                {kraakType === 'kraak' ? '×2' : kraakType === 'rekraak' ? '×4' : '×8'} kraak
-              </p>
-            )}
-          </div>
-        )}
-
+      <div className="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-gray-950/95 backdrop-blur border-t border-gray-800">
         <button
           onClick={handleContinue}
-          disabled={!selectedSuit}
-          className="w-full py-4 bg-green-600 hover:bg-green-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-colors text-lg min-h-[56px]"
+          disabled={!selectedSuit || !trumpMakerSeat}
+          className="btn-primary w-full max-w-lg mx-auto flex"
         >
-          Spelen →
+          {!trumpMakerSeat ? 'Kies eerst wie maakt' : selectedSuit ? 'Verder naar roem' : 'Kies eerst troef'}
         </button>
-      </main>
+      </div>
     </div>
   )
 }

@@ -1,8 +1,7 @@
-
-
-import type { RoemType } from '@/lib/supabase/types'
-import { ROEM_VALUES, ROEM_LABELS, TRUMP_DISPLAY } from '@/lib/utils/trumpDisplay'
-import type { TrumpSuit } from '@/lib/supabase/types'
+import { useState } from 'react'
+import type { RoemType, TrumpSuit } from '@/lib/supabase/types'
+import { ROEM_VALUES, ROEM_LABELS } from '@/lib/utils/trumpDisplay'
+import { IconX } from '@/components/ui/icons'
 
 export interface RoemEntry {
   type: RoemType
@@ -21,96 +20,82 @@ interface Props {
 
 const ROEM_BUTTONS: RoemType[] = ['stuk', 'drie_op_rij', 'vier_op_rij', 'vijf_plus', 'vier_boeren', 'vier_tienen', 'vier_azen']
 
-export default function RoemPanel({ trumpSuit, spelendLabel, tegenLabel, entries, onAdd, onRemove }: Props) {
-  const d = TRUMP_DISPLAY[trumpSuit]
-  const [selectedTeam, setSelectedTeam] = React.useState<'spelend' | 'tegen'>('spelend')
+export default function RoemPanel({ spelendLabel, tegenLabel, entries, onAdd, onRemove }: Props) {
+  const [selectedTeam, setSelectedTeam] = useState<'spelend' | 'tegen'>('spelend')
 
   const spelendTotal = entries.filter(e => e.team === 'spelend').reduce((s, e) => s + e.punten, 0)
   const tegenTotal = entries.filter(e => e.team === 'tegen').reduce((s, e) => s + e.punten, 0)
 
+  const teams = [
+    { key: 'spelend' as const, label: spelendLabel, sub: 'Spelend', total: spelendTotal },
+    { key: 'tegen' as const, label: tegenLabel, sub: 'Tegen', total: tegenTotal },
+  ]
+
   return (
-    <div className="space-y-4">
-      {/* Team toggle */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setSelectedTeam('spelend')}
-          className={`py-3 px-4 rounded-xl font-semibold text-sm transition-all min-h-[52px] ${
-            selectedTeam === 'spelend'
-              ? 'bg-blue-800 border-2 border-blue-500 text-blue-200'
-              : 'bg-gray-800 border-2 border-gray-700 text-gray-400'
-          }`}
-        >
-          {spelendLabel}
-          {spelendTotal > 0 && <span className="ml-1 text-blue-300">+{spelendTotal}</span>}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSelectedTeam('tegen')}
-          className={`py-3 px-4 rounded-xl font-semibold text-sm transition-all min-h-[52px] ${
-            selectedTeam === 'tegen'
-              ? 'bg-orange-800 border-2 border-orange-500 text-orange-200'
-              : 'bg-gray-800 border-2 border-gray-700 text-gray-400'
-          }`}
-        >
-          {tegenLabel}
-          {tegenTotal > 0 && <span className="ml-1 text-orange-300">+{tegenTotal}</span>}
-        </button>
+    <div className="space-y-6">
+      <div>
+        <span className="label">Roem voor</span>
+        <div className="grid grid-cols-2 gap-2">
+          {teams.map(t => (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={selectedTeam === t.key}
+              onClick={() => setSelectedTeam(t.key)}
+              className="seg flex-col !items-start gap-0.5 min-h-[56px] py-2 text-left"
+            >
+              <span className="text-xs text-gray-500">{t.sub}{t.total > 0 && <span className="tabular-nums"> · +{t.total}</span>}</span>
+              <span className="truncate max-w-full">{t.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Roem buttons */}
-      <div className="grid grid-cols-2 gap-2">
-        {ROEM_BUTTONS.map(type => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => onAdd({ type, team: selectedTeam, punten: ROEM_VALUES[type] })}
-            className="py-4 px-3 bg-gray-800 hover:bg-gray-700 active:scale-95 border border-gray-700 rounded-xl text-sm font-semibold transition-all min-h-[60px] flex flex-col items-center gap-0.5"
-          >
-            <span>{ROEM_LABELS[type]}</span>
-            <span className="text-green-400 font-bold">+{ROEM_VALUES[type]}</span>
-          </button>
-        ))}
+      <div>
+        <span className="label">Melden</span>
+        <div className="grid grid-cols-2 gap-2">
+          {ROEM_BUTTONS.map(type => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => onAdd({ type, team: selectedTeam, punten: ROEM_VALUES[type] })}
+              className="seg justify-between min-h-[52px] px-4 text-gray-100 active:bg-gray-800"
+            >
+              <span>{ROEM_LABELS[type]}</span>
+              <span className="tabular-nums text-gray-400">+{ROEM_VALUES[type]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Current entries */}
       {entries.length > 0 && (
-        <div className="bg-gray-900 rounded-xl p-3 border border-gray-800">
-          <p className="text-xs text-gray-500 mb-2">Gemelde roem:</p>
-          <div className="space-y-1">
+        <div className="panel overflow-hidden">
+          <p className="px-4 h-10 flex items-center text-[13px] text-gray-400 border-b border-gray-800">Gemelde roem</p>
+          <ul className="divide-y divide-gray-800">
             {entries.map((entry, i) => (
-              <div key={i} className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <span className={entry.team === 'spelend' ? 'text-blue-400' : 'text-orange-400'}>
-                    {entry.team === 'spelend' ? spelendLabel : tegenLabel}
-                  </span>
-                  <span className="text-gray-400">{ROEM_LABELS[entry.type]}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-green-400 font-mono">+{entry.punten}</span>
-                  <button
-                    type="button"
-                    onClick={() => onRemove(i)}
-                    className="text-gray-600 hover:text-red-400 text-lg leading-none w-6 h-6 flex items-center justify-center"
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
+              <li key={i} className="flex items-center gap-3 pl-4 pr-1 h-11 text-sm">
+                <span className="flex-1 min-w-0 truncate">
+                  {ROEM_LABELS[entry.type]}
+                  <span className="text-gray-500"> · {entry.team === 'spelend' ? spelendLabel : tegenLabel}</span>
+                </span>
+                <span className="tabular-nums text-gray-200">+{entry.punten}</span>
+                <button
+                  type="button"
+                  onClick={() => onRemove(i)}
+                  aria-label="Melding verwijderen"
+                  className="w-10 h-10 flex items-center justify-center text-gray-600 hover:text-alert transition-colors"
+                >
+                  <IconX size={16} />
+                </button>
+              </li>
             ))}
-          </div>
-          <div className="mt-2 pt-2 border-t border-gray-800 flex justify-between text-xs">
-            <span className="text-gray-500">Totaal:</span>
-            <div className="flex gap-4">
-              <span className="text-blue-400">{spelendLabel}: {spelendTotal}</span>
-              <span className="text-orange-400">{tegenLabel}: {tegenTotal}</span>
-            </div>
+          </ul>
+          <div className="flex justify-between px-4 h-10 items-center border-t border-gray-800 text-[13px] text-gray-400 tabular-nums">
+            <span>Totaal</span>
+            <span>{spelendTotal} spelend · {tegenTotal} tegen</span>
           </div>
         </div>
       )}
     </div>
   )
 }
-
-// Need React import for useState
-import React from 'react'

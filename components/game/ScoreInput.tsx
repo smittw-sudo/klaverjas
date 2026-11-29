@@ -1,6 +1,6 @@
-
 import type { TrumpSuit } from '@/lib/supabase/types'
-import { TRUMP_DISPLAY, ROEM_LABELS } from '@/lib/utils/trumpDisplay'
+import { ROEM_LABELS } from '@/lib/utils/trumpDisplay'
+import { IconMinus, IconPlus } from '@/components/ui/icons'
 import { calculateHandResult, isNatWarning } from '@/lib/game-logic/scoreCalculator'
 import type { RoemEntry } from './RoemPanel'
 
@@ -25,7 +25,7 @@ interface Props {
 }
 
 export default function ScoreInput({
-  trumpSuit, spelendLabel, tegenLabel,
+  spelendLabel, tegenLabel,
   spelendRoem, tegenRoem, roemEntries, kraakMultiplier,
   kaartpunten, onKaartpuntenChange,
   nat, onNatChange,
@@ -33,7 +33,6 @@ export default function ScoreInput({
   verzaakt, onVerzaaktChange,
   verzaaktBySpeelTeam, onVerzaaktBySpeelTeamChange,
 }: Props) {
-  const d = TRUMP_DISPLAY[trumpSuit]
 
   // PIT of NAT: kaartpunten invoer is niet relevant
   const scoreDisabled = pit || nat || verzaakt
@@ -59,193 +58,167 @@ export default function ScoreInput({
     onKaartpuntenChange(newVal)
   }
 
-  return (
-    <div className="space-y-5">
-      {/* Kaartpunten invoer */}
-      <div>
-        <label className="block text-sm font-medium text-gray-300 mb-3">
-          Kaartpunten <span className="text-blue-400">{spelendLabel}</span>
-          {pit && <span className="ml-2 text-yellow-400 text-xs">(PIT = 162 automatisch)</span>}
-          {nat && !pit && <span className="ml-2 text-red-400 text-xs">(NAT = score irrelevant)</span>}
-          {verzaakt && <span className="ml-2 text-orange-400 text-xs">(Verzaakt = score irrelevant)</span>}
-        </label>
+  const flags = [
+    {
+      key: 'nat', label: 'Nat', on: nat, note: 'Score telt niet, roem wel',
+      toggle: () => { onNatChange(!nat); if (!nat) { onPitChange(false); onVerzaaktChange(false) } },
+    },
+    {
+      key: 'pit', label: 'Pit', on: pit, note: 'Alle acht slagen: 162 kaartpunten en 100 roem',
+      toggle: () => { onPitChange(!pit); if (!pit) { onNatChange(false); onVerzaaktChange(false) } },
+    },
+    {
+      key: 'verzaakt', label: 'Verzaakt', on: verzaakt, note: 'Alle punten en alle roem naar de andere partij',
+      toggle: () => { onVerzaaktChange(!verzaakt); if (!verzaakt) { onNatChange(false); onPitChange(false) } },
+    },
+  ]
+  const activeFlag = flags.find(f => f.on)
 
-        <div className={`flex items-center gap-3 ${scoreDisabled ? 'opacity-40 pointer-events-none' : ''}`}>
+  return (
+    <div className="space-y-8">
+      {/* Kaartpunten */}
+      <section>
+        <span className="label">
+          Kaartpunten {spelendLabel}
+          {scoreDisabled && <span className="text-gray-600"> · telt niet bij {pit ? 'pit' : nat ? 'nat' : 'verzaken'}</span>}
+        </span>
+
+        <div className={`flex items-stretch gap-2 transition-opacity ${scoreDisabled ? 'opacity-40 pointer-events-none' : ''}`}>
           <button
             type="button"
             onClick={() => adjust(-1)}
-            className="w-14 h-14 bg-gray-800 hover:bg-gray-700 active:scale-95 rounded-xl text-2xl font-bold transition-all border border-gray-700"
+            aria-label="Eén punt minder"
+            className="btn-secondary w-14 px-0 h-16"
           >
-            −
+            <IconMinus size={20} />
           </button>
-          <div className="flex-1 h-14 flex items-center justify-center text-2xl font-bold bg-gray-800 border border-gray-700 rounded-xl text-white">
+          <div className="panel flex-1 h-16 flex items-center justify-center text-4xl font-medium tabular-nums">
             {pit ? '162' : kaartpunten}
           </div>
           <button
             type="button"
             onClick={() => adjust(1)}
-            className="w-14 h-14 bg-gray-800 hover:bg-gray-700 active:scale-95 rounded-xl text-2xl font-bold transition-all border border-gray-700"
+            aria-label="Eén punt meer"
+            className="btn-secondary w-14 px-0 h-16"
           >
-            +
+            <IconPlus size={20} />
           </button>
         </div>
 
         {!scoreDisabled && (
           <>
-            <div className="flex gap-3 mt-2">
+            <div className="grid grid-cols-6 gap-2 mt-2">
               {[70, 82, 100, 120, 140, 162].map(v => (
                 <button
                   key={v}
                   type="button"
+                  aria-pressed={kaartpunten === v}
                   onClick={() => onKaartpuntenChange(v)}
-                  className={`flex-1 py-1.5 text-xs rounded-lg transition-colors ${
-                    kaartpunten === v ? 'bg-green-700 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-                  }`}
+                  className="seg min-h-9 px-0 text-[13px] tabular-nums"
                 >
                   {v}
                 </button>
               ))}
             </div>
-            <p className="text-sm text-gray-500 mt-2">
-              <span className="text-orange-400">{tegenLabel}</span>: {tegenKaartpunten} kaartpunten
+            <p className="mt-2 text-[13px] text-gray-500">
+              {tegenLabel} <span className="tabular-nums text-gray-300">{tegenKaartpunten}</span> kaartpunten
             </p>
           </>
         )}
-      </div>
 
-      {/* Auto-NAT waarschuwing */}
-      {autoNat && (
-        <div className="bg-red-900/50 border border-red-700 rounded-xl p-3 text-sm text-red-300">
-          ⚠️ Spelend team haalt te weinig — dit wordt waarschijnlijk NAT
-        </div>
-      )}
+        {autoNat && (
+          <p className="mt-3 text-[13px] text-alert">Spelend team haalt te weinig, dit wordt waarschijnlijk nat</p>
+        )}
+      </section>
 
-      {/* Roem samenvatting */}
-      {roemEntries.length > 0 && (
-        <div className={`bg-gray-900 rounded-xl p-3 border ${verzaakt ? 'border-orange-800 opacity-60' : 'border-gray-800'}`}>
-          <p className="text-xs text-gray-500 mb-2">
-            Roem (stap 2){verzaakt ? ' — telt NIET mee bij verzaking' : ''}:
-          </p>
-          {roemEntries.map((e, i) => (
-            <div key={i} className={`flex justify-between text-xs py-0.5 ${verzaakt ? 'line-through text-gray-600' : ''}`}>
-              <span className={e.team === 'spelend' ? 'text-blue-400' : 'text-orange-400'}>
-                {e.team === 'spelend' ? spelendLabel : tegenLabel} — {ROEM_LABELS[e.type]}
-              </span>
-              <span className="text-green-400">+{e.punten}</span>
-            </div>
-          ))}
-          {!verzaakt && (
-            <div className="mt-1 pt-1 border-t border-gray-800 flex justify-between text-xs text-gray-400">
-              <span>Totaal roem:</span>
-              <span>{spelendLabel}: {totalSpelendRoem} | {tegenLabel}: {tegenRoem}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Vlaggen — grote toggle-knoppen */}
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Bijzonderheden</p>
+      {/* Bijzonderheden */}
+      <section>
+        <span className="label">Bijzonderheden</span>
         <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => { onNatChange(!nat); if (!nat) { onPitChange(false); onVerzaaktChange(false) } }}
-            className={`flex flex-col items-center justify-center gap-1 py-4 rounded-2xl border-2 font-bold transition-all active:scale-95 min-h-[80px] ${
-              nat
-                ? 'bg-red-600 border-red-400 text-white shadow-lg shadow-red-900/50'
-                : 'bg-gray-900 border-gray-700 text-red-400 hover:border-red-800'
-            }`}
-          >
-            <span className="text-2xl">💦</span>
-            <span className="text-sm tracking-wide">NAT</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { onPitChange(!pit); if (!pit) { onNatChange(false); onVerzaaktChange(false) } }}
-            className={`flex flex-col items-center justify-center gap-1 py-4 rounded-2xl border-2 font-bold transition-all active:scale-95 min-h-[80px] ${
-              pit
-                ? 'bg-yellow-500 border-yellow-300 text-gray-900 shadow-lg shadow-yellow-900/50'
-                : 'bg-gray-900 border-gray-700 text-yellow-400 hover:border-yellow-800'
-            }`}
-          >
-            <span className="text-2xl">⭐</span>
-            <span className="text-sm tracking-wide">PIT</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { onVerzaaktChange(!verzaakt); if (!verzaakt) { onNatChange(false); onPitChange(false) } }}
-            className={`flex flex-col items-center justify-center gap-1 py-4 rounded-2xl border-2 font-bold transition-all active:scale-95 min-h-[80px] ${
-              verzaakt
-                ? 'bg-orange-600 border-orange-400 text-white shadow-lg shadow-orange-900/50'
-                : 'bg-gray-900 border-gray-700 text-orange-400 hover:border-orange-800'
-            }`}
-          >
-            <span className="text-2xl">✋</span>
-            <span className="text-sm tracking-wide">VERZAAKT</span>
-          </button>
+          {flags.map(f => (
+            <button key={f.key} type="button" aria-pressed={f.on} onClick={f.toggle} className="seg min-h-12">
+              {f.label}
+            </button>
+          ))}
         </div>
-
-        {/* Subtekst onder actieve vlag */}
-        {nat && <p className="text-xs text-red-400 text-center">Score irrelevant — roem telt wel</p>}
-        {pit && <p className="text-xs text-yellow-400 text-center">Alle 8 slagen → 162 krt + 100 roem</p>}
-        {verzaakt && <p className="text-xs text-orange-400 text-center">Score én roem tellen niet mee</p>}
+        {activeFlag && <p className="mt-2 text-[13px] text-gray-400">{activeFlag.note}</p>}
 
         {verzaakt && (
-          <div className="pt-1">
-            <p className="text-xs text-gray-400 mb-2 text-center">Wie heeft verzaakt?</p>
+          <div className="mt-4">
+            <span className="label">Wie heeft verzaakt</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                aria-pressed={verzaaktBySpeelTeam}
                 onClick={() => onVerzaaktBySpeelTeamChange(true)}
-                className={`py-3 px-3 rounded-xl text-sm font-semibold transition-all active:scale-95 ${
-                  verzaaktBySpeelTeam ? 'bg-blue-700 border-2 border-blue-400 text-white' : 'bg-gray-900 border border-gray-700 text-gray-400'
-                }`}
+                className="seg"
               >
-                {spelendLabel}
+                <span className="truncate">{spelendLabel}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={!verzaaktBySpeelTeam}
                 onClick={() => onVerzaaktBySpeelTeamChange(false)}
-                className={`py-3 px-3 rounded-xl text-sm font-semibold transition-all active:scale-95 ${
-                  !verzaaktBySpeelTeam ? 'bg-orange-700 border-2 border-orange-400 text-white' : 'bg-gray-900 border border-gray-700 text-gray-400'
-                }`}
+                className="seg"
               >
-                {tegenLabel}
+                <span className="truncate">{tegenLabel}</span>
               </button>
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Preview */}
-      <div className="bg-gray-900 rounded-xl p-4 border border-gray-800">
-        <p className="text-xs text-gray-500 mb-3">Preview eindpunten:</p>
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-blue-400">{spelendLabel}</span>
-            <div className="text-right">
-              <span className="font-mono font-bold text-lg">
-                {preview.nat ? <span className="text-red-400">0 (NAT)</span> : preview.spelendTeamEindpunten}
-              </span>
-              {!preview.nat && (
-                <span className="text-xs text-gray-500 ml-1">= {Math.round(preview.spelendTeamEindpunten / 2)}/pp</span>
+      {/* Roem uit de vorige stap */}
+      {roemEntries.length > 0 && (
+        <section className="panel overflow-hidden">
+          <p className="px-4 h-10 flex items-center text-[13px] text-gray-400 border-b border-gray-800">
+            Roem{verzaakt ? ', gaat bij verzaken naar de andere partij' : ''}
+          </p>
+          <ul className="px-4 py-2 space-y-1">
+            {roemEntries.map((e, i) => (
+              <li key={i} className="flex justify-between text-sm">
+                <span className="truncate">
+                  {ROEM_LABELS[e.type]}
+                  <span className="text-gray-500"> · {e.team === 'spelend' ? spelendLabel : tegenLabel}</span>
+                </span>
+                <span className="tabular-nums text-gray-200">+{e.punten}</span>
+              </li>
+            ))}
+          </ul>
+          {!verzaakt && (
+            <div className="flex justify-between px-4 h-10 items-center border-t border-gray-800 text-[13px] text-gray-400 tabular-nums">
+              <span>Totaal</span>
+              <span>{totalSpelendRoem} spelend · {tegenRoem} tegen</span>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Uitkomst */}
+      <section className="panel overflow-hidden">
+        <p className="px-4 h-10 flex items-center justify-between text-[13px] text-gray-400 border-b border-gray-800">
+          <span>Eindpunten dit handje</span>
+          {kraakMultiplier > 1 && <span className="text-brass tabular-nums">kraak ×{kraakMultiplier}</span>}
+        </p>
+        <div className="divide-y divide-gray-800">
+          {[
+            { label: spelendLabel, punten: preview.spelendTeamEindpunten, isNat: preview.nat },
+            { label: tegenLabel, punten: preview.tegenTeamEindpunten, isNat: false },
+          ].map(row => (
+            <div key={row.label} className="flex items-center gap-3 px-4 h-12">
+              <span className="flex-1 truncate text-[15px]">{row.label}</span>
+              {row.isNat ? (
+                <span className="text-alert">nat</span>
+              ) : (
+                <>
+                  <span className="text-[13px] text-gray-500 tabular-nums">{Math.round(row.punten / 2)} p.p.</span>
+                  <span className="w-12 text-right text-lg font-medium tabular-nums">{row.punten}</span>
+                </>
               )}
             </div>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-orange-400">{tegenLabel}</span>
-            <div className="text-right">
-              <span className="font-mono font-bold text-lg">{preview.tegenTeamEindpunten}</span>
-              <span className="text-xs text-gray-500 ml-1">= {Math.round(preview.tegenTeamEindpunten / 2)}/pp</span>
-            </div>
-          </div>
+          ))}
         </div>
-        {kraakMultiplier > 1 && (
-          <p className="text-xs text-yellow-400 mt-2">× {kraakMultiplier} kraak</p>
-        )}
-      </div>
+      </section>
     </div>
   )
 }

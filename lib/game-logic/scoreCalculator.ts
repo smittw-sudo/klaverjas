@@ -34,19 +34,20 @@ export function calculateHandResult(input: HandInput): HandResult {
   const effectiveKaartpunten = pit ? 162 : input.spelendTeamKaartpunten
   const spelendTeamRoem = spelendRoemRaw + (pit ? 100 : 0)
 
-  // Verzaakt: roem telt NIET mee voor beide teams
+  // Verzaakt: alle roem (van beide kanten) gaat naar de partij die niet verzaakte
+  const verzaaktRoem = spelendRoemRaw + tegenTeamRoem
   if (verzaakt && verzaaktBySpeelTeam) {
     return {
       nat: true,
       spelendTeamEindpunten: 0,
-      tegenTeamEindpunten: 162 * kraakMultiplier,
+      tegenTeamEindpunten: (162 + verzaaktRoem) * kraakMultiplier,
       effectiveKaartpunten: 0,
     }
   }
   if (verzaakt && !verzaaktBySpeelTeam) {
     return {
       nat: false,
-      spelendTeamEindpunten: 262 * kraakMultiplier,
+      spelendTeamEindpunten: (262 + verzaaktRoem) * kraakMultiplier,
       tegenTeamEindpunten: 0,
       effectiveKaartpunten: 162,
     }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { deleteGame } from '@/lib/db/games'
+import { IconTrash } from '@/components/ui/icons'
 
 interface Props {
   gameId: string
@@ -25,10 +26,11 @@ export default function DeleteGameButton({ gameId, onDeleted }: Props) {
     <button
       onClick={handleDelete}
       disabled={loading}
-      className="p-2 text-gray-600 hover:text-red-400 disabled:opacity-40 transition-colors"
+      aria-label="Potje verwijderen"
       title="Verwijderen"
+      className="w-11 h-11 shrink-0 flex items-center justify-center text-gray-600 hover:text-alert disabled:opacity-40 transition-colors"
     >
-      {loading ? '…' : '🗑'}
+      <IconTrash />
     </button>
   )
 }

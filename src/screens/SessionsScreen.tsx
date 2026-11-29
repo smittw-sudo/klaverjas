@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { getSessions } from '@/lib/db/sessions'
 import PageHeader from '@/components/ui/PageHeader'
 import BottomNav from '@/components/ui/BottomNav'
+import { IconPlus, IconChevronRight } from '@/components/ui/icons'
+import { formatDate } from '@/lib/utils/trumpDisplay'
 import type { Session } from '@/lib/supabase/types'
 
 export default function SessionsScreen() {
@@ -13,77 +15,66 @@ export default function SessionsScreen() {
     getSessions().then(data => { setSessions(data); setLoading(false) })
   }, [])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-400">Laden…</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Laden…</div>
 
   const active = sessions.filter(s => !s.end_date)
   const closed = sessions.filter(s => s.end_date)
 
+  const row = (session: Session, isActive: boolean) => (
+    <Link
+      key={session.id}
+      to={`/sessions/${session.id}`}
+      className="flex items-center gap-3 px-4 py-3 hover:bg-gray-800/50 transition-colors"
+    >
+      <div className="flex-1 min-w-0">
+        <p className={`text-[15px] font-medium truncate ${isActive ? '' : 'text-gray-300'}`}>{session.name}</p>
+        <p className="mt-0.5 text-[13px] text-gray-500 truncate">
+          {isActive
+            ? `Sinds ${formatDate(session.start_date, true)}`
+            : `${formatDate(session.start_date)} – ${formatDate(session.end_date!, true)}`}
+          {isActive && session.description ? ` · ${session.description}` : ''}
+        </p>
+      </div>
+      <span className="text-gray-600"><IconChevronRight size={16} /></span>
+    </Link>
+  )
+
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24">
       <PageHeader
         title="Sessies"
         action={
-          <Link
-            to="/sessions/new"
-            className="text-sm bg-green-700 hover:bg-green-600 px-3 py-2 rounded-lg font-medium transition-colors"
-          >
-            + Nieuw
+          <Link to="/sessions/new" className="-mr-2 h-9 px-2 flex items-center gap-1 text-sm text-gray-300 hover:text-gray-50 transition-colors">
+            <IconPlus size={16} /> Nieuw
           </Link>
         }
       />
 
-      <main className="px-4 py-4 space-y-4 max-w-lg mx-auto">
+      <main className="px-4 py-6 space-y-8 max-w-lg mx-auto">
         {active.length > 0 && (
           <section>
-            <h3 className="text-xs font-medium text-green-400 uppercase tracking-wide mb-2">Actief</h3>
-            <div className="space-y-2">
-              {active.map(session => (
-                <Link
-                  key={session.id}
-                  to={`/sessions/${session.id}`}
-                  className="flex items-center justify-between p-4 bg-gray-900 hover:bg-gray-800 rounded-xl border border-green-900 transition-colors"
-                >
-                  <div>
-                    <p className="font-semibold">{session.name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Vanaf {session.start_date}</p>
-                    {session.description && (
-                      <p className="text-xs text-gray-500 mt-0.5">{session.description}</p>
-                    )}
-                  </div>
-                  <span className="text-gray-500">→</span>
-                </Link>
-              ))}
+            <h2 className="label">Lopend</h2>
+            <div className="panel overflow-hidden divide-y divide-gray-800">
+              {active.map(s => row(s, true))}
             </div>
           </section>
         )}
 
         {closed.length > 0 && (
           <section>
-            <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Afgelopen</h3>
-            <div className="space-y-2">
-              {closed.map(session => (
-                <Link
-                  key={session.id}
-                  to={`/sessions/${session.id}`}
-                  className="flex items-center justify-between p-4 bg-gray-900 hover:bg-gray-800 rounded-xl border border-gray-800 transition-colors"
-                >
-                  <div>
-                    <p className="font-semibold text-gray-300">{session.name}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{session.start_date} – {session.end_date}</p>
-                  </div>
-                  <span className="text-gray-600">→</span>
-                </Link>
-              ))}
+            <h2 className="label">Afgelopen</h2>
+            <div className="panel overflow-hidden divide-y divide-gray-800">
+              {closed.map(s => row(s, false))}
             </div>
           </section>
         )}
 
         {sessions.length === 0 && (
-          <div className="text-center py-12 text-gray-500">
-            <p className="text-4xl mb-3">📅</p>
-            <p>Nog geen sessies aangemaakt.</p>
-            <Link to="/sessions/new" className="mt-3 inline-block text-green-400 text-sm">
-              Maak je eerste sessie aan →
+          <div className="flex flex-col items-center text-center py-12">
+            <p className="font-medium text-gray-100">Nog geen sessies</p>
+            <p className="mt-1 text-sm text-gray-500">Een sessie bundelt de potjes van een weekend of een avond</p>
+            <Link to="/sessions/new" className="btn-secondary mt-6">
+              <IconPlus /> Sessie aanmaken
             </Link>
           </div>
         )}

@@ -4,7 +4,9 @@ import ScoreInput from '@/components/game/ScoreInput'
 import PageHeader from '@/components/ui/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { calculateHandResult } from '@/lib/game-logic/scoreCalculator'
-import { TRUMP_DISPLAY } from '@/lib/utils/trumpDisplay'
+import { SEAT_LABELS } from '@/lib/utils/trumpDisplay'
+import TrumpSummary from '@/components/game/TrumpSummary'
+import { IconChevronLeft } from '@/components/ui/icons'
 import type { TrumpSuit, KraakType, KraakMultiplier } from '@/lib/supabase/types'
 import type { RoemEntry } from '@/components/game/RoemPanel'
 
@@ -48,7 +50,7 @@ export default function ScoreScreen() {
       })
   }, [gameId])
 
-  if (!trumpSuit) return <div className="p-4 text-red-400">Ongeldige params</div>
+  if (!trumpSuit) return <div className="p-4 text-alert">Dit handje mist gegevens, ga terug naar het potje</div>
 
   const isTeamA = (seat: number) => seat === 1 || seat === 3
   const spelendIsTeamA = isTeamA(trumpMakerSeat)
@@ -129,25 +131,22 @@ export default function ScoreScreen() {
     }
   }
 
-  const d = TRUMP_DISPLAY[trumpSuit]
-
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-32">
       <PageHeader
-        title={`Score handje ${handNumber}`}
+        title={`Handje ${handNumber} · score`}
         backHref={`/games/${gameId}/hand/${n}/roem?suit=${trumpSuit}&kraak=${kraakTypeStr}&dealer=${dealerSeat}&trumpMaker=${trumpMakerSeat}`}
       />
 
-      <main className="px-4 py-4 max-w-lg mx-auto space-y-4 pb-24">
-        <div className={`rounded-xl p-3 text-center border ${d.bgClass} ${d.borderClass}`}>
-          <p className="text-xl font-bold">
-            <span className={d.textClass}>{d.symbol}</span> {d.name} ·{' '}
-            {gamePlayers.find(gp => gp.seat_position === trumpMakerSeat)?.player?.display_name ?? `Seat ${trumpMakerSeat}`} maakt troef
-          </p>
-        </div>
+      <main className="px-4 py-6 max-w-lg mx-auto space-y-6">
+        <TrumpSummary
+          suit={trumpSuit}
+          maker={gamePlayers.find(gp => gp.seat_position === trumpMakerSeat)?.player?.display_name ?? SEAT_LABELS[trumpMakerSeat]}
+          kraak={kraakMultiplier}
+        />
 
         {error && (
-          <div className="bg-red-900/50 border border-red-700 text-red-300 rounded-lg p-3 text-sm">{error}</div>
+          <div className="panel px-4 py-3 text-sm text-alert">{error}</div>
         )}
 
         <ScoreInput
@@ -171,20 +170,13 @@ export default function ScoreScreen() {
         />
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-gray-950 border-t border-gray-800">
+      <div className="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] bg-gray-950/95 backdrop-blur border-t border-gray-800">
         <div className="max-w-lg mx-auto flex gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="px-4 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl transition-colors min-h-[52px]"
-          >
-            ← Terug
+          <button onClick={() => navigate(-1)} className="btn-secondary">
+            <IconChevronLeft /> Terug
           </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex-1 py-3 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white font-bold rounded-xl transition-colors min-h-[52px]"
-          >
-            {saving ? 'Opslaan…' : 'Opslaan ✓'}
+          <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">
+            {saving ? 'Opslaan…' : `Handje ${handNumber} opslaan`}
           </button>
         </div>
       </div>

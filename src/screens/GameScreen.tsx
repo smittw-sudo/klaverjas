@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/client'
 import PageHeader from '@/components/ui/PageHeader'
 import Scoreboard from '@/components/game/Scoreboard'
 import BottomNav from '@/components/ui/BottomNav'
+import { gameTitle, statusLabel } from '@/lib/utils/trumpDisplay'
 import type { Game, Hand } from '@/lib/supabase/types'
 
 interface Player {
@@ -42,27 +43,21 @@ export default function GameScreen() {
     load()
   }, [gameId])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-400">Laden…</div>
-  if (!game) return <div className="min-h-screen flex items-center justify-center text-gray-400">Potje niet gevonden.</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Laden…</div>
+  if (!game) return <div className="min-h-screen flex items-center justify-center text-gray-500">Potje niet gevonden</div>
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24">
       <PageHeader
-        title={game.name || `Potje ${game.played_at}`}
+        title={gameTitle(game)}
         backHref={game.session_id ? `/sessions/${game.session_id}` : '/dashboard'}
         action={
-          <span className={`text-xs px-2 py-1 rounded-full ${
-            game.status === 'active' ? 'bg-green-900 text-green-300' :
-            game.status === 'completed' ? 'bg-gray-800 text-gray-400' :
-            'bg-red-900 text-red-400'
-          }`}>
-            {game.status === 'active' ? 'Actief' : game.status === 'completed' ? 'Klaar' : 'Gestopt'}
+          <span className={`text-[13px] ${game.status === 'active' ? 'text-green-400' : 'text-gray-500'}`}>
+            {statusLabel(game.status)}
           </span>
         }
       />
-      <div className="pb-4">
-        <Scoreboard game={game} initialHands={hands} players={players} />
-      </div>
+      <Scoreboard game={game} initialHands={hands} players={players} />
       <BottomNav />
     </div>
   )

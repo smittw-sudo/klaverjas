@@ -4,6 +4,8 @@ import { getAllGames, getAllGamesBySession, type GameWithPlayers } from '@/lib/d
 import { getSession, getSessions } from '@/lib/db/sessions'
 import PageHeader from '@/components/ui/PageHeader'
 import BottomNav from '@/components/ui/BottomNav'
+import { IconChevronRight } from '@/components/ui/icons'
+import { formatDate, statusLabel } from '@/lib/utils/trumpDisplay'
 import type { Session } from '@/lib/supabase/types'
 
 interface GamesByGroup {
@@ -12,57 +14,37 @@ interface GamesByGroup {
   games: GameWithPlayers[]
 }
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 function GameCard({ game }: { game: GameWithPlayers }) {
   const teamALabel = game.teamA.join(' & ') || 'Wij'
   const teamBLabel = game.teamB.join(' & ') || 'Zij'
   const aWins = game.handCount > 0 && game.teamAScore > game.teamBScore
   const bWins = game.handCount > 0 && game.teamBScore > game.teamAScore
 
+  const sides = [
+    { label: teamALabel, score: game.teamAScore, wins: aWins },
+    { label: teamBLabel, score: game.teamBScore, wins: bWins },
+  ]
+
   return (
     <Link
       to={`/games/${game.id}`}
-      className="block bg-gray-900 rounded-xl border border-gray-800 p-4 hover:bg-gray-800 active:bg-gray-800 transition-colors"
+      className="block panel overflow-hidden hover:bg-gray-800/50 transition-colors"
     >
-      {/* Header: datum + status */}
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs text-gray-500">{formatDate(game.played_at)}{game.name ? ` · ${game.name}` : ''}</p>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">{game.handCount}/16</span>
-          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-            game.status === 'active' ? 'bg-green-900 text-green-300' :
-            game.status === 'completed' ? 'bg-gray-700 text-gray-300' :
-            'bg-red-900 text-red-400'
-          }`}>
-            {game.status === 'active' ? 'Actief' : game.status === 'completed' ? 'Klaar' : 'Gestopt'}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-3 px-4 h-10 border-b border-gray-800 text-[13px]">
+        <span className="text-gray-400 truncate">
+          {formatDate(game.played_at, true)}{game.name ? ` · ${game.name}` : ''}
+        </span>
+        <span className="shrink-0 text-gray-500 tabular-nums">
+          {game.handCount}/16 · <span className={game.status === 'active' ? 'text-green-400' : ''}>{statusLabel(game.status)}</span>
+        </span>
       </div>
-
-      {/* Score */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex-1 text-center">
-          <p className={`font-semibold text-sm leading-tight ${aWins ? 'text-green-400' : 'text-gray-300'}`}>
-            {teamALabel}
-          </p>
-          <p className={`font-mono font-bold text-2xl mt-0.5 ${aWins ? 'text-green-400' : 'text-white'}`}>
-            {game.teamAScore}
-          </p>
-        </div>
-
-        <div className="text-gray-600 text-sm font-semibold shrink-0">vs</div>
-
-        <div className="flex-1 text-center">
-          <p className={`font-semibold text-sm leading-tight ${bWins ? 'text-green-400' : 'text-gray-300'}`}>
-            {teamBLabel}
-          </p>
-          <p className={`font-mono font-bold text-2xl mt-0.5 ${bWins ? 'text-green-400' : 'text-white'}`}>
-            {game.teamBScore}
-          </p>
-        </div>
+      <div className="grid grid-cols-2 divide-x divide-gray-800">
+        {sides.map((s, i) => (
+          <div key={i} className="px-4 py-3 min-w-0">
+            <p className={`text-2xl font-medium tabular-nums leading-none ${s.wins ? 'text-green-400' : 'text-gray-50'}`}>{s.score}</p>
+            <p className="mt-2 text-[13px] text-gray-400 truncate">{s.label}</p>
+          </div>
+        ))}
       </div>
     </Link>
   )
@@ -86,20 +68,17 @@ export function SessionHistoryScreen() {
     })
   }, [sessionId])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-400">Laden…</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Laden…</div>
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24">
       <PageHeader
-        title={session ? `Potjes: ${session.name}` : 'Potjes'}
+        title={session ? `Potjes · ${session.name}` : 'Potjes'}
         backHref={sessionId ? `/sessions/${sessionId}` : '/dashboard'}
       />
-      <main className="px-4 py-4 max-w-lg mx-auto space-y-3">
+      <main className="px-4 py-6 max-w-lg mx-auto space-y-2">
         {games.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">
-            <p className="text-4xl mb-3">🃏</p>
-            <p>Nog geen potjes in deze sessie.</p>
-          </div>
+          <p className="py-16 text-center text-sm text-gray-500">Nog geen potjes in deze sessie</p>
         ) : (
           games.map(game => <GameCard key={game.id} game={game} />)
         )}
@@ -136,35 +115,32 @@ export default function HistoryScreen() {
     })
   }, [])
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-400">Laden…</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Laden…</div>
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24">
       <PageHeader title="Geschiedenis" backHref="/dashboard" />
-      <main className="px-4 py-4 max-w-lg mx-auto space-y-6">
+      <main className="px-4 py-6 max-w-lg mx-auto space-y-8">
         {groups.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">
-            <p className="text-4xl mb-3">🃏</p>
-            <p>Nog geen potjes gespeeld.</p>
-            <p className="text-sm mt-1">Start een nieuw potje om te beginnen!</p>
+          <div className="flex flex-col items-center text-center py-16">
+            <p className="font-medium text-gray-100">Nog geen potjes gespeeld</p>
+            <p className="mt-1 text-sm text-gray-500">Gespeelde potjes komen hier, per sessie</p>
           </div>
         ) : (
           groups.map(group => (
             <section key={group.sessionId ?? '__loose__'}>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">
-                  {group.label}
-                </h2>
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="label mb-0">{group.label}</h2>
                 {group.sessionId && (
                   <Link
                     to={`/sessions/${group.sessionId}/history`}
-                    className="text-xs text-gray-500 hover:text-gray-300"
+                    className="-mr-2 h-8 px-2 flex items-center gap-1 text-[13px] text-gray-500 hover:text-gray-200 transition-colors"
                   >
-                    Alles →
+                    Alles <IconChevronRight size={14} />
                   </Link>
                 )}
               </div>
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {group.games.map(game => <GameCard key={game.id} game={game} />)}
               </div>
             </section>

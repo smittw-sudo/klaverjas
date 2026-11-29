@@ -43,75 +43,74 @@ export default function NewSessionScreen() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-12">
       <PageHeader title="Nieuwe sessie" backHref="/sessions" />
 
-      <main className="px-4 py-4 max-w-lg mx-auto">
+      <main className="px-4 py-6 max-w-lg mx-auto">
         {error && (
-          <div className="bg-red-900/50 border border-red-700 text-red-300 rounded-lg p-3 mb-4 text-sm">{error}</div>
+          <div className="panel px-4 py-3 mb-6 text-sm text-alert">{error}</div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Naam sessie *</label>
+            <label htmlFor="sessie-naam" className="label">Naam</label>
             <input
+              id="sessie-naam"
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
               required
-              className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500"
-              placeholder="bijv. Ibiza april 2026"
+              className="field"
+              placeholder="Ibiza, april 2026"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Beschrijving</label>
+            <label htmlFor="sessie-omschrijving" className="label">Omschrijving, optioneel</label>
             <input
+              id="sessie-omschrijving"
               type="text"
               value={description}
               onChange={e => setDescription(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500"
-              placeholder="Optioneel"
+              className="field"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Startdatum</label>
+              <label htmlFor="sessie-start" className="label">Van</label>
               <input
+                id="sessie-start"
                 type="date"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
                 required
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-green-500"
+                className="field"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Einddatum</label>
+              <label htmlFor="sessie-eind" className="label">Tot, optioneel</label>
               <input
+                id="sessie-eind"
                 type="date"
                 value={endDate}
                 onChange={e => setEndDate(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-green-500"
+                className="field"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex items-center gap-3 h-8 cursor-pointer">
             <input
               type="checkbox"
               checked={isPrivate}
               onChange={e => setIsPrivate(e.target.checked)}
-              className="w-5 h-5 rounded bg-gray-800 border-gray-600"
+              className="w-4 h-4 accent-green-600"
             />
-            <span className="text-sm text-gray-300">Privé sessie</span>
+            <span className="text-sm text-gray-300">Privésessie</span>
           </label>
 
-          <button
-            type="submit"
-            disabled={loading || !name.trim()}
-            className="w-full py-3 bg-green-600 hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-colors text-lg min-h-[52px]"
-          >
+          <button type="submit" disabled={loading || !name.trim()} className="btn-primary w-full">
             {loading ? 'Aanmaken…' : 'Sessie aanmaken'}
           </button>
         </form>

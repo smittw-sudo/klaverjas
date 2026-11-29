@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createClient } from '@/lib/supabase/client'
-import HandRow from './HandRow'
+import HandRow, { HAND_GRID } from './HandRow'
+import { IconPlus } from '@/components/ui/icons'
+import { SEAT_LABELS } from '@/lib/utils/trumpDisplay'
 import type { Hand, Game } from '@/lib/supabase/types'
 
 interface Player {
@@ -20,10 +22,12 @@ export default function Scoreboard({ game, initialHands, players }: Props) {
   const [hands, setHands] = useState<Hand[]>(initialHands)
 
   useEffect(() => {
-    const supabase = createClient()
+    const supabase = createClient() as any
+    // De lokale versie (SQLite op de iMac) heeft geen live-updates; dan alleen de geladen handjes tonen
+    if (typeof supabase.channel !== 'function') return
     const channel = supabase
       .channel(`game-${game.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'hands', filter: `game_id=eq.${game.id}` }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hands', filter: `game_id=eq.${game.id}` }, (payload: any) => {
         if (payload.eventType === 'INSERT') {
           setHands(prev => [...prev.filter(h => h.id !== (payload.new as Hand).id), payload.new as Hand].sort((a, b) => a.hand_number - b.hand_number))
         } else if (payload.eventType === 'UPDATE') {
@@ -76,90 +80,55 @@ export default function Scoreboard({ game, initialHands, players }: Props) {
     blocks.push(handDataWithCum.slice(i, i + 4))
   }
 
-  const teamAShort = 'Wij'
-  const teamBShort = 'Zij'
+  const diff = Math.abs(teamATotal - teamBTotal)
+  const aLeads = teamATotal > teamBTotal
+  const bLeads = teamBTotal > teamATotal
+  const standLine =
+    hands.length === 0 ? 'Nog geen handjes' :
+    diff === 0 ? 'Gelijke stand' :
+    `${aLeads ? 'Wij' : 'Zij'} ${diff} voor`
+
+  const teams = [
+    { label: 'Wij', total: teamATotal, names: teamANames, leads: aLeads },
+    { label: 'Zij', total: teamBTotal, names: teamBNames, leads: bLeads },
+  ]
 
   return (
-    <div className="space-y-4">
-      {/* Totaalstand */}
-      {(() => {
-        const diff = Math.abs(teamATotal - teamBTotal)
-        const aLeads = teamATotal > teamBTotal
-        const bLeads = teamBTotal > teamATotal
-        return (
-          <div className="px-4 pt-4">
-            <div className="flex items-stretch gap-2">
-              {/* Wij */}
-              <div className={`flex-1 rounded-2xl p-4 border-2 transition-all ${
-                aLeads
-                  ? 'bg-blue-950/80 border-blue-500 shadow-lg shadow-blue-900/30'
-                  : 'bg-gray-900 border-gray-700'
-              }`}>
-                <p className={`text-xs font-bold uppercase tracking-widest ${aLeads ? 'text-blue-400' : 'text-gray-500'}`}>Wij</p>
-                <p className={`font-bold font-mono leading-none mt-1 ${aLeads ? 'text-4xl text-white' : 'text-3xl text-gray-300'}`}>
-                  {teamATotal}
-                </p>
-                <p className="text-[10px] text-gray-500 mt-1 truncate">{teamANames}</p>
-              </div>
-
-              {/* Midden: verschil of gelijkstand */}
-              <div className="flex flex-col items-center justify-center gap-1 shrink-0 w-12">
-                {hands.length > 0 && diff > 0 ? (
-                  <>
-                    <span className={`text-xs font-bold ${aLeads ? 'text-blue-400' : 'text-orange-400'}`}>
-                      {aLeads ? '▲' : '▼'}
-                    </span>
-                    <span className="text-sm font-bold font-mono text-white">{diff}</span>
-                  </>
-                ) : (
-                  <span className="text-xs text-gray-600">vs</span>
-                )}
-              </div>
-
-              {/* Zij */}
-              <div className={`flex-1 rounded-2xl p-4 border-2 transition-all ${
-                bLeads
-                  ? 'bg-orange-950/80 border-orange-500 shadow-lg shadow-orange-900/30'
-                  : 'bg-gray-900 border-gray-700'
-              }`}>
-                <p className={`text-xs font-bold uppercase tracking-widest ${bLeads ? 'text-orange-400' : 'text-gray-500'}`}>Zij</p>
-                <p className={`font-bold font-mono leading-none mt-1 ${bLeads ? 'text-4xl text-white' : 'text-3xl text-gray-300'}`}>
-                  {teamBTotal}
-                </p>
-                <p className="text-[10px] text-gray-500 mt-1 truncate">{teamBNames}</p>
-              </div>
+    <div className="px-4 pt-4 max-w-lg mx-auto space-y-6">
+      {/* Totaalstand als scoreblok: twee kolommen, alleen de leider in lakengroen */}
+      <section className="panel overflow-hidden">
+        <div className="grid grid-cols-2 divide-x divide-gray-800">
+          {teams.map(t => (
+            <div key={t.label} className="p-4 min-w-0">
+              <p className="text-[13px] text-gray-400">{t.label}</p>
+              <p className={`mt-2 text-5xl font-medium leading-none tracking-tight tabular-nums ${t.leads ? 'text-green-400' : 'text-gray-50'}`}>
+                {t.total}
+              </p>
+              <p className="mt-2 text-[13px] text-gray-500 truncate">{t.names}</p>
             </div>
-          </div>
-        )
-      })()}
+          ))}
+        </div>
+        <div className="flex items-center justify-between px-4 py-2 border-t border-gray-800 text-[13px] text-gray-400">
+          <span>{standLine}</span>
+          <span className="tabular-nums">{hands.length} van 16 handjes</span>
+        </div>
+      </section>
 
       {!isComplete && game.status === 'active' && (
-        <div className="px-4">
-          <Link
-            to={`/games/${game.id}/hand/${nextHandNumber}/trump`}
-            className="block w-full py-3 bg-green-700 hover:bg-green-600 text-white text-center font-semibold rounded-xl transition-colors"
-          >
-            + Handje {nextHandNumber} invoeren
-          </Link>
-        </div>
+        <Link to={`/games/${game.id}/hand/${nextHandNumber}/trump`} className="btn-primary w-full">
+          <IconPlus /> Handje {nextHandNumber} invoeren
+        </Link>
       )}
 
       {/* Handjes per blok van 4 */}
       {hands.length > 0 && (
-        <div className="mx-4 space-y-3">
-          {/* Kolomhoofden */}
-          <div className="flex items-center gap-2 px-3 py-1 text-xs text-gray-500 font-medium">
-            <span className="w-4 shrink-0">#</span>
-            <span className="text-xl opacity-0 shrink-0">·</span>
-            <span className="flex-1 text-center">
-              <span className="text-blue-400">{teamAShort}</span>
-              <span className="text-gray-600"> / </span>
-              <span className="text-orange-400">{teamBShort}</span>
-              <span className="text-gray-600 ml-1">krt</span>
-            </span>
-            <span className="text-blue-400 shrink-0 w-8 text-right">Wij</span>
-            <span className="text-gray-600 shrink-0">|</span>
-            <span className="text-orange-400 shrink-0 w-8">Zij</span>
+        <section className="panel overflow-hidden">
+          <div className={`${HAND_GRID} px-4 h-9 border-b border-gray-800 text-xs text-gray-500`}>
+            <span>#</span>
+            <span>Troef</span>
+            <span className="text-right">Kaart</span>
+            <span className="text-right">Wij</span>
+            <span className="text-right">Zij</span>
           </div>
 
           {blocks.map((block, bi) => {
@@ -170,66 +139,65 @@ export default function Scoreboard({ game, initialHands, players }: Props) {
             const blockSumB = last.cumTeamB - prevCumB
 
             return (
-              <div key={bi} className="bg-gray-900 rounded-xl overflow-hidden border border-gray-800">
-                <div className="text-xs text-gray-600 px-3 pt-2 pb-0.5 font-medium">
-                  Handjes {bi * 4 + 1}–{bi * 4 + block.length}
+              <div key={bi} className={bi > 0 ? 'border-t border-gray-800' : ''}>
+                <div className="py-1">
+                  {block.map(d => (
+                    <HandRow
+                      key={d.hand.id}
+                      hand={d.hand}
+                      isTeamASpelend={d.spelendIsTeamA}
+                      teamAKaart={d.teamAKaart}
+                      teamBKaart={d.teamBKaart}
+                      teamARoem={d.teamARoem}
+                      teamBRoem={d.teamBRoem}
+                      cumTeamA={d.cumTeamA}
+                      cumTeamB={d.cumTeamB}
+                    />
+                  ))}
                 </div>
-                {block.map(d => (
-                  <HandRow
-                    key={d.hand.id}
-                    hand={d.hand}
-                    isTeamASpelend={d.spelendIsTeamA}
-                    teamAKaart={d.teamAKaart}
-                    teamBKaart={d.teamBKaart}
-                    teamARoem={d.teamARoem}
-                    teamBRoem={d.teamBRoem}
-                    cumTeamA={d.cumTeamA}
-                    cumTeamB={d.cumTeamB}
-                  />
-                ))}
-                <div className="flex items-center gap-2 px-3 py-2 bg-gray-800/60 border-t border-gray-700">
-                  <span className="text-xs text-gray-500 flex-1">Blok {bi + 1} subtotaal</span>
-                  <span className={`font-mono text-sm font-bold ${blockSumA > blockSumB ? 'text-blue-300' : 'text-blue-600'}`}>{blockSumA}</span>
-                  <span className="text-gray-600 text-xs">|</span>
-                  <span className={`font-mono text-sm font-bold ${blockSumB > blockSumA ? 'text-orange-300' : 'text-orange-600'}`}>{blockSumB}</span>
+                <div className={`${HAND_GRID} px-4 h-9 bg-gray-950/40 border-t border-gray-800 text-[13px]`}>
+                  <span className="col-span-3 text-gray-500">
+                    Handjes {bi * 4 + 1}–{bi * 4 + block.length}
+                  </span>
+                  <span className={`text-right tabular-nums ${blockSumA > blockSumB ? 'text-gray-50 font-medium' : 'text-gray-500'}`}>{blockSumA}</span>
+                  <span className={`text-right tabular-nums ${blockSumB > blockSumA ? 'text-gray-50 font-medium' : 'text-gray-500'}`}>{blockSumB}</span>
                 </div>
               </div>
             )
           })}
-        </div>
+        </section>
       )}
 
       {hands.length === 0 && (
-        <p className="text-center text-gray-500 text-sm py-4">Nog geen handjes gespeeld</p>
+        <p className="text-center text-sm text-gray-500 py-4">Nog geen handjes gespeeld</p>
       )}
 
-      {/* Individueel */}
+      {/* Per speler */}
       {hands.length > 0 && (
-        <div className="px-4">
-          <p className="text-xs text-gray-500 mb-2">Individueel</p>
-          <div className="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+        <section>
+          <h3 className="label">Per speler</h3>
+          <ol className="panel overflow-hidden divide-y divide-gray-800">
             {individualTotals.map((p, i) => (
-              <div key={p.id} className="flex items-center justify-between px-4 py-3 border-b last:border-0 border-gray-800">
-                <div className="flex items-center gap-2">
-                  <span className="text-gray-500 text-sm w-4">{i + 1}</span>
-                  <span className="font-medium text-sm">{p.display_name}</span>
-                  <span className="text-xs text-gray-600">S{p.seat_position}</span>
-                </div>
-                <span className="font-mono font-semibold">{p.total} pt</span>
-              </div>
+              <li key={p.id} className="flex items-center gap-3 px-4 h-12">
+                <span className="w-4 text-right text-sm tabular-nums text-gray-500">{i + 1}</span>
+                <span className="flex-1 truncate text-[15px]">{p.display_name}</span>
+                <span className="text-[13px] text-gray-500">{SEAT_LABELS[p.seat_position]}</span>
+                <span className="w-12 text-right tabular-nums font-medium">{p.total}</span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </section>
       )}
 
       {isComplete && (
-        <div className="mx-4 bg-green-900/50 border border-green-600 rounded-xl p-4 text-center">
-          <p className="text-2xl mb-1">🎉</p>
-          <p className="font-bold text-green-300">Potje afgelopen!</p>
-          <p className="text-sm text-green-400 mt-1">
-            Winnaar: {teamATotal > teamBTotal ? `Wij (${teamANames})` : `Zij (${teamBNames})`}
+        <section className="panel p-4">
+          <p className="font-medium">Potje afgelopen</p>
+          <p className="mt-1 text-sm text-gray-400">
+            {diff === 0
+              ? `Gelijkspel op ${teamATotal} punten`
+              : `${aLeads ? teamANames || 'Wij' : teamBNames || 'Zij'} winnen met ${diff} punten verschil`}
           </p>
-        </div>
+        </section>
       )}
     </div>
   )

@@ -41,73 +41,63 @@ export default function PlayersScreen() {
   const regular = players.filter(p => !p.is_guest)
   const guests = players.filter(p => p.is_guest)
 
+  const list = (items: Player[], guest: boolean) => (
+    <ul className="panel overflow-hidden divide-y divide-gray-800">
+      {items.map(p => (
+        <li key={p.id} className="flex items-center gap-3 px-4 h-14">
+          <span className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-sm font-medium text-gray-300">
+            {p.display_name[0]?.toUpperCase()}
+          </span>
+          <span className="flex-1 truncate text-[15px]">{p.display_name}</span>
+          {guest && <span className="text-[13px] text-gray-500">gast</span>}
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-24">
       <PageHeader title="Spelers" />
 
-      <main className="px-4 py-4 max-w-lg mx-auto space-y-5">
-        <form onSubmit={handleAdd} className="space-y-3">
-          <h3 className="text-sm font-semibold text-gray-300">Speler toevoegen</h3>
-          {error && <div className="text-red-400 text-sm">{error}</div>}
+      <main className="px-4 py-6 max-w-lg mx-auto space-y-8">
+        <form onSubmit={handleAdd}>
+          <label htmlFor="nieuwe-speler" className="label">Speler toevoegen</label>
           <div className="flex gap-2">
             <input
+              id="nieuwe-speler"
               type="text"
               value={newName}
               onChange={e => setNewName(e.target.value)}
               placeholder="Naam"
-              className="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500"
+              className="field flex-1"
             />
-            <button
-              type="submit"
-              disabled={loading || !newName.trim()}
-              className="px-4 py-3 bg-green-700 hover:bg-green-600 disabled:opacity-50 text-white font-semibold rounded-lg transition-colors min-w-[80px]"
-            >
+            <button type="submit" disabled={loading || !newName.trim()} className="btn-secondary">
               {loading ? '…' : 'Toevoegen'}
             </button>
           </div>
-          <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-400">
+          <label className="mt-3 inline-flex items-center gap-2 h-8 cursor-pointer text-sm text-gray-400">
             <input
               type="checkbox"
               checked={isGuest}
               onChange={e => setIsGuest(e.target.checked)}
-              className="w-4 h-4"
+              className="w-4 h-4 accent-green-600"
             />
             Gastspeler
           </label>
+          {error && <p className="mt-2 text-sm text-alert">{error}</p>}
         </form>
 
         {regular.length > 0 && (
           <section>
-            <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Vaste spelers</h3>
-            <div className="space-y-1">
-              {regular.map(p => (
-                <div key={p.id} className="flex items-center gap-3 px-4 py-3 bg-gray-900 rounded-lg border border-gray-800">
-                  <div className="w-8 h-8 bg-green-800 rounded-full flex items-center justify-center text-sm font-bold">
-                    {p.display_name[0]}
-                  </div>
-                  <span className="font-medium">{p.display_name}</span>
-                </div>
-              ))}
-            </div>
+            <h2 className="label">Vaste spelers</h2>
+            {list(regular, false)}
           </section>
         )}
 
         {guests.length > 0 && (
           <section>
-            <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Gastspelers</h3>
-            <div className="space-y-1">
-              {guests.map(p => (
-                <div key={p.id} className="flex items-center gap-3 px-4 py-3 bg-gray-900 rounded-lg border border-gray-800">
-                  <div className="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center text-sm font-bold text-gray-400">
-                    {p.display_name[0]}
-                  </div>
-                  <div>
-                    <span className="font-medium">{p.display_name}</span>
-                    <span className="text-xs text-gray-500 ml-2">gast</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <h2 className="label">Gastspelers</h2>
+            {list(guests, true)}
           </section>
         )}
       </main>

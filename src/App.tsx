@@ -19,7 +19,7 @@ import HistoryScreen, { SessionHistoryScreen } from './screens/HistoryScreen'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-400">Laden…</div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">Laden…</div>
   if (!user) return <Navigate to="/auth/login" replace />
   return <>{children}</>
 }
