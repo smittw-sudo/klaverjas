@@ -49,7 +49,13 @@ function localChannel() {
   return ch
 }
 
-class QueryBuilder<T = unknown> {
+// Rijen komen als losse JSON terug, net als bij supabase-js zonder gegenereerde types.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = any
+
+type QueryError = { message: string } | null
+
+class QueryBuilder<T = Row[]> {
   private _table: string
   private _op = 'select'
   private _data: unknown = null
@@ -77,9 +83,9 @@ class QueryBuilder<T = unknown> {
     return this
   }
   limit(n: number) { this._limit = n; return this }
-  single() { this._single = true; return this }
+  single(): QueryBuilder<Row> { this._single = true; return this as unknown as QueryBuilder<Row> }
 
-  then(resolve: (v: { data: T | null; error: unknown | null }) => void, reject: (e: unknown) => void) {
+  then(resolve: (v: { data: T | null; error: QueryError }) => void, _reject?: (e: unknown) => void) {
     const descriptor = {
       table: this._table, op: this._op, data: this._data,
       columns: this._columns, filters: this._filters,
@@ -93,7 +99,7 @@ class QueryBuilder<T = unknown> {
     })
       .then(r => r.json())
       .then(r => { resolve(r); emit(descriptor, r) })
-      .catch(err => resolve({ data: null, error: err }))
+      .catch(err => resolve({ data: null, error: { message: String(err?.message ?? err) } }))
   }
 }
 
@@ -113,7 +119,7 @@ const mockAuth = {
 
 export function createClient() {
   return {
-    from: <T = unknown>(table: string) => new QueryBuilder<T>(table),
+    from: <T = Row[]>(table: string) => new QueryBuilder<T>(table),
     auth: mockAuth,
     channel: (_name: string) => localChannel(),
     removeChannel: (ch: { unsubscribe?: () => void } | null) => { ch?.unsubscribe?.() },

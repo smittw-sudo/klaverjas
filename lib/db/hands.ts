@@ -9,7 +9,7 @@ export async function getHands(gameId: string): Promise<Hand[]> {
     .eq('game_id', gameId)
     .order('hand_number')
   if (error) throw error
-  return data
+  return data ?? []
 }
 
 export async function getHand(id: string): Promise<Hand | null> {
@@ -76,7 +76,7 @@ export async function getRoemEntries(handId: string): Promise<RoemEntry[]> {
     .eq('hand_id', handId)
     .order('created_at')
   if (error) throw error
-  return data
+  return data ?? []
 }
 
 export async function getGameTotals(gameId: string): Promise<{ teamA: number; teamB: number }> {

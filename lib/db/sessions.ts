@@ -6,7 +6,7 @@ export async function getSessions(): Promise<Session[]> {
   const { data, error } = await supabase
     .from('sessions').select('*').order('created_at', { ascending: false })
   if (error) throw error
-  return data
+  return data ?? []
 }
 
 export async function getSession(id: string): Promise<Session | null> {

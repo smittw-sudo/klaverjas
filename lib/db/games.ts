@@ -13,7 +13,7 @@ export async function getRecentGames(limit = 5): Promise<Game[]> {
     .from('games').select('*').neq('status', 'abandoned')
     .order('created_at', { ascending: false }).limit(limit)
   if (error) throw error
-  return data
+  return data ?? []
 }
 
 export async function getGamesBySession(sessionId: string): Promise<Game[]> {
@@ -22,7 +22,7 @@ export async function getGamesBySession(sessionId: string): Promise<Game[]> {
     .from('games').select('*').eq('session_id', sessionId)
     .order('played_at', { ascending: false })
   if (error) throw error
-  return data
+  return data ?? []
 }
 
 export async function createGame(input: {

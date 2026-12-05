@@ -5,7 +5,7 @@ export async function getPlayers(): Promise<Player[]> {
   const supabase = createClient()
   const { data, error } = await supabase.from('players').select('*').order('display_name')
   if (error) throw error
-  return data
+  return data ?? []
 }
 
 export async function createPlayer(display_name: string, is_guest = false): Promise<Player> {
