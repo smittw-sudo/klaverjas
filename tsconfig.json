@@ -18,5 +18,5 @@
     }
   },
   "include": ["src", "lib", "components", "vite.config.ts"],
-  "exclude": ["node_modules", ".next", "dist", "app", "proxy.ts", "next.config.ts", "playwright.config.ts", "lib/supabase/server.ts", "lib/supabase/middleware.ts"]
+  "exclude": ["node_modules", "dist"]
 }
