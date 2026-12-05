@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { TrumpSuit } from '@/lib/supabase/types'
 import { ROEM_LABELS } from '@/lib/utils/trumpDisplay'
 import { IconMinus, IconPlus } from '@/components/ui/icons'
@@ -53,6 +54,17 @@ export default function ScoreInput({
     verzaaktBySpeelTeam,
   })
 
+  // Wat je typt staat even los van de opgeslagen waarde, zodat je het veld leeg kunt maken
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function handleTyped(raw: string) {
+    const digits = raw.replace(/\D/g, '').slice(0, 3)
+    if (digits === '') { setDraft(''); return }
+    const value = Math.min(162, parseInt(digits, 10))
+    setDraft(String(value))
+    onKaartpuntenChange(value)
+  }
+
   function adjust(delta: number) {
     const newVal = Math.max(0, Math.min(162, kaartpunten + delta))
     onKaartpuntenChange(newVal)
@@ -86,18 +98,32 @@ export default function ScoreInput({
         <div className={`flex items-stretch gap-2 transition-opacity ${scoreDisabled ? 'opacity-40 pointer-events-none' : ''}`}>
           <button
             type="button"
-            onClick={() => adjust(-1)}
+            onClick={() => { setDraft(null); adjust(-1) }}
             aria-label="Eén punt minder"
             className="btn-secondary w-14 px-0 h-16"
           >
             <IconMinus size={20} />
           </button>
-          <div className="panel flex-1 h-16 flex items-center justify-center text-4xl font-medium tabular-nums">
-            {pit ? '162' : kaartpunten}
-          </div>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint="done"
+            autoComplete="off"
+            aria-label={`Kaartpunten ${spelendLabel}`}
+            value={pit ? '162' : draft ?? String(kaartpunten)}
+            readOnly={scoreDisabled}
+            tabIndex={scoreDisabled ? -1 : 0}
+            onFocus={e => e.currentTarget.select()}
+            onClick={e => e.currentTarget.select()}
+            onChange={e => handleTyped(e.target.value)}
+            onBlur={() => setDraft(null)}
+            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+            className="panel flex-1 min-w-0 h-16 text-center text-4xl font-medium tabular-nums text-gray-50 outline-none focus:border-green-600 focus:ring-0 caret-green-400"
+          />
           <button
             type="button"
-            onClick={() => adjust(1)}
+            onClick={() => { setDraft(null); adjust(1) }}
             aria-label="Eén punt meer"
             className="btn-secondary w-14 px-0 h-16"
           >
@@ -113,7 +139,7 @@ export default function ScoreInput({
                   key={v}
                   type="button"
                   aria-pressed={kaartpunten === v}
-                  onClick={() => onKaartpuntenChange(v)}
+                  onClick={() => { setDraft(null); onKaartpuntenChange(v) }}
                   className="seg min-h-9 px-0 text-[13px] tabular-nums"
                 >
                   {v}
@@ -121,7 +147,7 @@ export default function ScoreInput({
               ))}
             </div>
             <p className="mt-2 text-[13px] text-gray-500">
-              {tegenLabel} <span className="tabular-nums text-gray-300">{tegenKaartpunten}</span> kaartpunten
+              {tegenLabel} <span className="tabular-nums text-gray-300">{tegenKaartpunten}</span> kaartpunten · tik op het getal om te typen
             </p>
           </>
         )}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Player } from '@/lib/supabase/types'
 
 interface TableProps {
@@ -16,6 +16,12 @@ const SEATS = [
 
 export default function Table({ players, assignments, onAssign }: TableProps) {
   const [activeSeat, setActiveSeat] = useState<number | null>(null)
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  // De spelerslijst opent onder de tafel; schuif hem in beeld, boven de vaste startknop
+  useEffect(() => {
+    if (activeSeat !== null) pickerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [activeSeat])
 
   const assignedIds = new Set(Object.values(assignments).filter(Boolean))
   const unassignedPlayers = players.filter(p => !assignedIds.has(p.id))
@@ -83,7 +89,7 @@ export default function Table({ players, assignments, onAssign }: TableProps) {
       </div>
 
       {activeSeat !== null && (
-        <div className="panel overflow-hidden">
+        <div ref={pickerRef} className="panel overflow-hidden scroll-mb-28">
           <p className="px-4 h-10 flex items-center text-[13px] text-gray-400 border-b border-gray-800">
             Speler voor {SEATS.find(s => s.seat === activeSeat)?.label.toLowerCase()}
           </p>

@@ -107,7 +107,7 @@ describe('calculateHandResult', () => {
     expect(result.tegenTeamEindpunten).toBe(162 + 40) // 202
   })
 
-  it('verzaakt door tegenpartij = 262 + roem naar spelend', () => {
+  it('verzaakt door tegenpartij = 162 + alle roem naar spelend', () => {
     const result = calculateHandResult({
       ...base,
       verzaakt: true,
@@ -117,7 +117,17 @@ describe('calculateHandResult', () => {
       tegenTeamRoem: 40,
     })
     expect(result.nat).toBe(false)
-    expect(result.spelendTeamEindpunten).toBe(262 + 20 + 40) // 322
+    expect(result.spelendTeamEindpunten).toBe(162 + 20 + 40) // 222
     expect(result.tegenTeamEindpunten).toBe(0)
+  })
+
+  it('verzaken telt over en weer even zwaar: 162 + alle roem', () => {
+    const roem = { spelendTeamKaartpunten: 90, spelendTeamRoem: 50, tegenTeamRoem: 20 }
+    const doorSpelend = calculateHandResult({ ...base, ...roem, verzaakt: true, verzaaktBySpeelTeam: true })
+    const doorTegen = calculateHandResult({ ...base, ...roem, verzaakt: true, verzaaktBySpeelTeam: false })
+    expect(doorSpelend.tegenTeamEindpunten).toBe(232)
+    expect(doorTegen.spelendTeamEindpunten).toBe(232)
+    expect(doorSpelend.spelendTeamEindpunten).toBe(0)
+    expect(doorTegen.tegenTeamEindpunten).toBe(0)
   })
 })

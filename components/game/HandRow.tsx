@@ -25,7 +25,12 @@ export default function HandRow({
   cumTeamA,
   cumTeamB,
 }: Props) {
-  const showRoem = (teamARoem > 0 || teamBRoem > 0) && !hand.verzaakt
+  // Bij nat en verzaken gaat alle roem naar de partij die de punten krijgt; toon hem daar
+  const roemVerschuift = hand.nat || hand.verzaakt
+  const roemTotaal = teamARoem + teamBRoem
+  const roemA = roemVerschuift ? (hand.team_a_eindpunten > 0 ? roemTotaal : 0) : teamARoem
+  const roemB = roemVerschuift ? (hand.team_b_eindpunten > 0 ? roemTotaal : 0) : teamBRoem
+  const showRoem = roemA > 0 || roemB > 0
 
   return (
     <div className="px-4 py-2">
@@ -63,9 +68,9 @@ export default function HandRow({
           <span />
           <span className="col-span-2 tabular-nums">
             roem{' '}
-            {teamARoem > 0 && <span className="text-gray-300">+{teamARoem} wij</span>}
-            {teamARoem > 0 && teamBRoem > 0 && <span> · </span>}
-            {teamBRoem > 0 && <span className="text-gray-300">+{teamBRoem} zij</span>}
+            {roemA > 0 && <span className="text-gray-300">+{roemA} wij</span>}
+            {roemA > 0 && roemB > 0 && <span> · </span>}
+            {roemB > 0 && <span className="text-gray-300">+{roemB} zij</span>}
           </span>
         </div>
       )}

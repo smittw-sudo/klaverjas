@@ -34,7 +34,8 @@ export function calculateHandResult(input: HandInput): HandResult {
   const effectiveKaartpunten = pit ? 162 : input.spelendTeamKaartpunten
   const spelendTeamRoem = spelendRoemRaw + (pit ? 100 : 0)
 
-  // Verzaakt: alle roem (van beide kanten) gaat naar de partij die niet verzaakte
+  // Verzaakt: de partij die niet verzaakte krijgt 162 plus alle roem van beide kanten.
+  // Dat geldt over en weer, wie er ook verzaakte (Tijmen, 5 dec 2026).
   const verzaaktRoem = spelendRoemRaw + tegenTeamRoem
   if (verzaakt && verzaaktBySpeelTeam) {
     return {
@@ -47,7 +48,7 @@ export function calculateHandResult(input: HandInput): HandResult {
   if (verzaakt && !verzaaktBySpeelTeam) {
     return {
       nat: false,
-      spelendTeamEindpunten: (262 + verzaaktRoem) * kraakMultiplier,
+      spelendTeamEindpunten: (162 + verzaaktRoem) * kraakMultiplier,
       tegenTeamEindpunten: 0,
       effectiveKaartpunten: 162,
     }

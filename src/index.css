@@ -55,8 +55,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-input, select, textarea {
-  font-size: 16px;
+/* In de base-laag, zodat een tekstmaat op een veld (zoals de grote kaartpunten) wint */
+@layer base {
+  input, select, textarea {
+    font-size: 16px;
+  }
 }
 
 :focus-visible {
